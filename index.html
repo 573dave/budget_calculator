@@ -9,6 +9,11 @@
 <meta property="og:description" content="Enter take-home pay, get a six-bucket split, track actual vs target. Nothing leaves your browser.">
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#1f6f4a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Budget">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%231f6f4a'/%3E%3Crect x='12' y='34' width='9' height='18' rx='2' fill='%23fff'/%3E%3Crect x='27.5' y='22' width='9' height='30' rx='2' fill='%23fff'/%3E%3Crect x='43' y='12' width='9' height='40' rx='2' fill='%23fff'/%3E%3C/svg%3E">
 <style>
   :root {
@@ -38,6 +43,7 @@
   .toggle { display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 14px; }
   .toggle input { width: 18px; height: 18px; margin: 0; accent-color: var(--green); }
   .actions { margin-left: auto; display: flex; gap: 8px; }
+  .actions .s { display: none; }
   button { background: #fff; border: 1px solid var(--rule); border-radius: 6px; padding: 8px 14px; cursor: pointer; font-size: 14px; }
   button:hover { border-color: var(--ink); }
   button.link { border: none; background: none; color: var(--green); padding: 4px 0; font-size: 13px; }
@@ -123,12 +129,18 @@
   .snaps .none { color: var(--muted); font-size: 13px; }
   .snaps-scroll { overflow-x: auto; }
   .foot { margin-top: 32px; font-size: 12px; color: var(--muted); }
+  .foot a { color: var(--green); }
   .hide { display: none !important; }
 
   @media (max-width: 560px) {
     .pay { grid-template-columns: 1fr; } select { width: 100%; }
-    .actions { display: grid; grid-template-columns: 1fr 1fr; width: 100%; gap: 8px; }
-    .actions button { height: 44px; white-space: nowrap; }
+    .actions { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; margin: 0; gap: 0;
+      display: grid; grid-template-columns: repeat(5, 1fr); background: #fff; border-top: 1px solid var(--rule);
+      padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); }
+    .actions button { height: 44px; border: none; border-radius: 6px; font-size: 13px; padding: 0; color: var(--green); font-weight: 500; }
+    .actions button:active { background: var(--rule-soft); }
+    .actions .x { display: none; } .actions .s { display: inline; }
+    main { padding-bottom: 96px; }
     input, select, .item .money input, .snaps-ctl input { font-size: 16px; } /* stops iOS focus zoom */
     .item .money input { height: 40px; }
     .item { grid-template-columns: 1fr 120px 24px; }
@@ -203,11 +215,11 @@
   </div>
   <div class="options">
     <div class="actions">
-      <button id="csv" type="button">Export CSV</button>
-      <button id="importBtn" type="button">Import CSV</button>
-      <button id="share" type="button" title="Copies a link that carries everything on this page">Copy share link</button>
+      <button id="csv" type="button"><span class="x">Export CSV</span><span class="s">Export</span></button>
+      <button id="importBtn" type="button"><span class="x">Import CSV</span><span class="s">Import</span></button>
+      <button id="share" type="button" title="Copies a link that carries everything on this page"><span class="x">Copy share link</span><span class="s">Share</span></button>
       <input id="importFile" type="file" accept=".csv,text/csv" class="hide">
-      <button id="print" type="button" title="Turn on 'Background graphics' in the print dialog to keep the colors">Print / PDF</button>
+      <button id="print" type="button" title="Turn on 'Background graphics' in the print dialog to keep the colors"><span class="x">Print / PDF</span><span class="s">Print</span></button>
       <button id="reset" type="button">Reset</button>
     </div>
     <div class="print-hint">Printing: turn on “Background graphics” in the print dialog to keep the colors.</div>
@@ -370,7 +382,7 @@
     // content hash of the page source: changes on any edit, so you can tell which build is live
     const src = document.documentElement.outerHTML; let h = 5381;
     for (let i = 0; i < src.length; i++) h = ((h << 5) + h + src.charCodeAt(i)) | 0;
-    $('foot').textContent = `Net pay budget · build ${(h >>> 0).toString(16).slice(0, 6)} · ${VERSION} · MIT`;
+    $('foot').innerHTML = `Net pay budget · build ${(h >>> 0).toString(16).slice(0, 6)} · ${VERSION} · MIT · <a href="https://github.com/573dave/budget_calculator" target="_blank" rel="noopener">GitHub</a>`;
   }
   const VERSION = 'v2026-09-04';
   const esc = s => String(s).replace(/[&<>"]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]));
@@ -451,7 +463,7 @@
   }
   $('share').addEventListener('click', async () => {
     const url = shareURL();
-    try { await navigator.clipboard.writeText(url); const b = $('share'), t = b.textContent; b.textContent = 'Copied'; setTimeout(() => b.textContent = t, 1500); }
+    try { await navigator.clipboard.writeText(url); const b = $('share'), t = b.innerHTML; b.textContent = 'Copied'; setTimeout(() => b.innerHTML = t, 1500); }
     catch (e) { prompt('Copy this link:', url); }
   });
 
