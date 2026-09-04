@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Net pay budget</title>
+<meta name="description" content="Single-file budget calculator: enter take-home pay, get a six-bucket split, track actual vs target.">
+<style>
+  :root {
+    --paper: #f7f8f5; --ink: #1b2a24; --muted: #5f6f68; --rule: #cfd6d1; --rule-soft: #e6ebe8;
+    --green: #1f6f4a; --warn-bg: #fbf1dc; --warn-ink: #7a4f0b; --red: #9b2f2f;
+    --c1: #1f6f4a; --c2: #5c8f6a; --c3: #b8791a; --c4: #3d5a6b; --c5: #2a7f8a; --c6: #6b4a7a;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink);
+    font: 15px/1.45 "Avenir Next", "Segoe UI", system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+  main { max-width: 760px; margin: 0 auto; padding: 36px 20px 64px; }
+  h1 { font-size: 22px; font-weight: 600; margin: 0 0 4px; }
+  p.lead { margin: 0 0 24px; color: var(--muted); }
+
+  /* controls */
+  .pay { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: end; margin-bottom: 16px; }
+  label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+  .money { position: relative; }
+  .money span { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); font-size: 28px; color: var(--muted); }
+  input, select, button { font: inherit; color: var(--ink); }
+  input, select { background: #fff; border: 1px solid var(--rule); border-radius: 6px; height: 56px; padding: 0 14px; }
+  #pay { width: 100%; padding-left: 34px; font-size: 28px; font-weight: 600; }
+  input:focus, select:focus, button:focus-visible { outline: 2px solid var(--green); outline-offset: 1px; border-color: var(--green); }
+  select { min-width: 150px; }
+  .options { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; margin-bottom: 24px; }
+  .toggle { display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 14px; }
+  .toggle input { width: 18px; height: 18px; margin: 0; accent-color: var(--green); }
+  .actions { margin-left: auto; display: flex; gap: 8px; }
+  button { background: #fff; border: 1px solid var(--rule); border-radius: 6px; padding: 8px 14px; cursor: pointer; font-size: 14px; }
+  button:hover { border-color: var(--ink); }
+  button.link { border: none; background: none; color: var(--green); padding: 4px 0; font-size: 13px; }
+  button.link:hover { text-decoration: underline; }
+
+  /* summary */
+  .summary { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+  .summary div { border-top: 2px solid var(--ink); padding-top: 8px; }
+  .summary small { display: block; color: var(--muted); font-size: 12px; }
+  .summary b { font-size: 20px; font-weight: 600; }
+  .summary b.neg { color: var(--red); }
+  .bar { display: flex; height: 12px; border-radius: 6px; overflow: hidden; background: var(--rule); margin-bottom: 8px; }
+  .bar i { display: block; height: 100%; }
+  .warn { background: var(--warn-bg); color: var(--warn-ink); border-radius: 6px; padding: 10px 14px; margin: 12px 0 0; font-size: 14px; }
+
+  /* buckets */
+  .bucket { margin-top: 28px; }
+  .bhead { display: grid; grid-template-columns: 1fr 110px 110px 110px; gap: 8px; align-items: baseline;
+    padding-bottom: 6px; border-bottom: 1px solid var(--ink); }
+  .bhead { cursor: pointer; user-select: none; }
+  .bhead:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; border-radius: 4px; }
+  .bhead .name { font-weight: 600; font-size: 16px; display: flex; align-items: baseline; gap: 10px; }
+  .chev { width: 7px; height: 7px; border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted);
+    transform: rotate(-45deg) translateY(-1px); transition: transform .15s; flex: none; }
+  .bucket.open .chev { transform: rotate(45deg) translateY(-3px); }
+  .bucket .body { display: none; }
+  .bucket.open .body { display: block; }
+  @media (prefers-reduced-motion: reduce) { .chev { transition: none; } }
+  .bhead .name::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--c); flex: none; transform: translateY(-1px); }
+  .bhead .pct { color: var(--muted); font-size: 13px; font-weight: 400; }
+  .bhead .col { text-align: right; font-size: 12px; color: var(--muted); }
+  .bhead .col b { display: block; font-size: 15px; color: var(--ink); font-weight: 600; }
+  .bhead .col b.over { color: var(--red); }
+  .bhead .col b.under { color: var(--green); }
+  .rolled { color: var(--muted); font-size: 14px; padding: 10px 0; }
+  .item { display: grid; grid-template-columns: 1fr 110px 24px; gap: 8px; align-items: center;
+    padding: 4px 0; border-bottom: 1px solid var(--rule-soft); }
+  .item .iname { font-size: 14px; }
+  .item .iname input { border: none; background: none; height: 28px; padding: 0; width: 100%; font-size: 14px; }
+  .item .iname input:focus { outline: none; border-bottom: 1px solid var(--green); border-radius: 0; }
+  .item .money span { font-size: 14px; left: 10px; }
+  .item .money input { height: 32px; width: 100%; padding: 0 8px 0 22px; font-size: 14px; text-align: right; }
+  .item .money input::placeholder { color: #b5bfba; }
+  .item .rm { border: none; background: none; color: var(--muted); padding: 0; font-size: 18px; line-height: 1; cursor: pointer; }
+  .item .rm:hover { color: var(--red); }
+  .bfoot { display: grid; grid-template-columns: 1fr 110px 24px; gap: 8px; padding: 6px 0; }
+  .bfoot .sub { color: var(--muted); font-size: 13px; }
+  .notes { margin: 32px 0 0; padding: 0 0 0 18px; color: var(--muted); font-size: 13px; }
+  .notes li { margin-bottom: 4px; }
+  .hide { display: none !important; }
+
+  @media (max-width: 560px) {
+    .pay { grid-template-columns: 1fr; } select { width: 100%; }
+    .summary { grid-template-columns: 1fr 1fr; }
+    .bhead { grid-template-columns: 1fr 90px 90px; }
+    .bhead .col.per { display: none; }
+    .actions { margin-left: 0; }
+  }
+
+  /* print: one page, two columns */
+  @page { size: letter portrait; margin: 0.5in; }
+  @media print {
+    body { background: #fff; font-size: 10px; line-height: 1.3; color: #000; }
+    main { max-width: none; padding: 0; }
+    h1 { font-size: 16px; margin: 0; }
+    p.lead, .pay, .options, .notes, .add, .rm, .item .iname input:placeholder-shown, .summary small.hint { display: none !important; }
+    .pdesc { display: block !important; color: #444; font-size: 10px; margin: 0 0 8px; }
+    .summary { gap: 8px; margin-bottom: 8px; }
+    .summary div { padding-top: 4px; }
+    .summary b { font-size: 13px; }
+    .summary small { font-size: 9px; }
+    .bar { height: 8px; margin-bottom: 6px; }
+    .warn { padding: 4px 8px; font-size: 9px; margin: 4px 0 0; border: 1px solid #c9a86a; }
+    .buckets { column-count: 2; column-gap: 24px; }
+    .bucket { break-inside: avoid; margin-top: 10px; }
+    .bucket .body { display: block; }
+    .chev { display: none; }
+    .bhead { grid-template-columns: 1fr 64px 64px 64px; gap: 4px; padding-bottom: 2px; }
+    .bhead .name { font-size: 11px; }
+    .bhead .name::before { width: 7px; height: 7px; }
+    .bhead .col { font-size: 8px; } .bhead .col b { font-size: 10px; }
+    .item { grid-template-columns: 1fr 64px; gap: 4px; padding: 1px 0; }
+    .item .iname, .item .iname input { font-size: 9.5px; height: auto; }
+    .item .money span { font-size: 9px; left: 0; }
+    .item .money input { border: none; background: none; height: auto; padding: 0 0 0 8px; font-size: 9.5px; }
+    .item .money input::placeholder { color: transparent; }
+    .item.empty { display: none; }
+    .bfoot { display: none; }
+    .bfoot .sub { font-size: 9px; }
+    .rolled { font-size: 9px; padding: 3px 0; }
+    .print-only { display: block !important; }
+  }
+  .pdesc, .print-only { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Net pay budget</h1>
+  <p class="lead">Enter take-home pay, then fill in what you actually spend per month in each bucket.</p>
+  <p class="pdesc" id="pdesc"></p>
+
+  <div class="pay">
+    <div>
+      <label for="pay">Take-home pay</label>
+      <div class="money"><span>$</span><input id="pay" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00" autofocus></div>
+    </div>
+    <div>
+      <label for="freq">Paid</label>
+      <select id="freq">
+        <option value="52">Weekly</option>
+        <option value="26" selected>Biweekly</option>
+        <option value="24">Bimonthly (twice a month)</option>
+        <option value="12">Monthly</option>
+      </select>
+    </div>
+  </div>
+  <div class="options">
+    <label class="toggle"><input type="checkbox" id="debtFree"> Debt-free and emergency fund full — roll 10% into long-term</label>
+    <div class="actions">
+      <button id="csv" type="button">Export CSV</button>
+      <button id="print" type="button">Print / PDF</button>
+      <button id="reset" type="button">Reset</button>
+    </div>
+  </div>
+
+  <div id="out">
+    <div class="summary">
+      <div><small>Net per month</small><b id="sNet"></b></div>
+      <div><small id="sPerLabel">Per paycheck</small><b id="sTarget"></b></div>
+      <div><small>Actual total</small><b id="sActual"></b></div>
+      <div><small id="sLeftLabel">Unassigned</small><b id="sLeft"></b></div>
+    </div>
+    <div class="bar" id="bar"></div>
+    <div id="warn" class="warn hide"></div>
+    <div class="buckets" id="buckets"></div>
+    <ul class="notes">
+      <li>Actuals are monthly. Target per paycheck = target ÷ paychecks per month.</li>
+      <li>Fund a 401(k) match before anything else, even while in debt. Pre-tax contributions are already out of take-home; enter only what comes from net pay.</li>
+      <li>Debt / emergency bucket is sequential: high-interest debt → 3–6 months of housing + living → then flip the toggle.</li>
+      <li>If housing runs over 30%, the fix is usually the housing, not the other buckets.</li>
+    </ul>
+  </div>
+</main>
+
+<script>
+  const CATS = [
+    { key: 'housing', name: 'Housing', pct: 30, color: 'var(--c1)',
+      items: ['Rent / mortgage', 'Property tax', 'HOA', 'Home insurance', 'Electric', 'Gas / heat', 'Water / sewer / trash', 'Internet'] },
+    { key: 'living', name: 'Living', pct: 25, color: 'var(--c2)',
+      items: ['Groceries', 'Fuel', 'Car payment', 'Car insurance', 'Car maintenance', 'Phone', 'Health insurance', 'Medical / prescriptions', 'Childcare', 'Minimum debt payments', 'Pets', 'Household supplies'] },
+    { key: 'play', name: 'Play', pct: 10, color: 'var(--c3)',
+      items: ['Dining out', 'Subscriptions', 'Hobbies', 'Gifts', 'Personal care', 'Other fun'] },
+    { key: 'debt', name: 'Debt payoff / emergency fund', pct: 10, color: 'var(--c4)',
+      items: ['Extra debt payments', 'Emergency fund deposit'] },
+    { key: 'short', name: 'Short-term goals', pct: 10, color: 'var(--c5)',
+      items: ['Car replacement fund', 'Vacation', 'Holidays', 'Annual bills (registration, renewals)', 'Big purchase'] },
+    { key: 'long', name: 'Long-term', pct: 15, color: 'var(--c6)',
+      items: ['401(k) from net pay', 'Roth IRA', 'Brokerage / index funds', 'HSA', '529 / education'] },
+  ];
+  const HOUSING_LIMIT = 30;
+  const KEY = 'netpay-budget-v2';
+  const $ = id => document.getElementById(id);
+  const fmt = n => n.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
+  const fmt2 = n => n.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+
+  // ---- state ----
+  const defaultState = () => ({ pay: '', freq: '26', debtFree: false, open: {},
+    items: Object.fromEntries(CATS.map(c => [c.key, c.items.map(n => ({ name: n, actual: '', custom: false }))])) });
+  let S = defaultState();
+  function load() { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.items) S = s; S.open = S.open || {}; } catch (e) {} }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+
+  // effective percentages with debt-free toggle
+  function pcts() {
+    return CATS.map(c => {
+      let p = c.pct;
+      if (S.debtFree && c.key === 'debt') p = 0;
+      if (S.debtFree && c.key === 'long') p = c.pct + 10;
+      return p;
+    });
+  }
+  const sumActual = key => S.items[key].reduce((t, i) => t + (parseFloat(i.actual) || 0), 0);
+
+  // ---- render ----
+  function render() {
+    const pay = parseFloat(S.pay) || 0;
+    const per = +S.freq, monthly = pay * per / 12, perMonth = per / 12;
+    const P = pcts();
+
+    const has = pay > 0, m = v => has ? fmt2(v) : '—';
+
+    const totalActual = CATS.reduce((t, c) => t + sumActual(c.key), 0);
+    const left = monthly - totalActual;
+    $('sNet').textContent = m(monthly);
+    $('sTarget').textContent = m(pay); $('sPerLabel').textContent = {52:'Per week',26:'Per paycheck',24:'Per paycheck',12:'Per month'}[per];
+    $('sActual').textContent = fmt2(totalActual);
+    $('sLeftLabel').textContent = left < 0 ? 'Over budget' : 'Unassigned';
+    $('sLeft').textContent = has ? fmt2(Math.abs(left)) : '—';
+    $('sLeft').className = left < 0 ? 'neg' : '';
+    $('bar').innerHTML = CATS.map((c, i) => `<i style="width:${P[i]}%;background:${c.color}" title="${c.name} ${P[i]}%"></i>`).join('');
+    $('pdesc').textContent = `Take-home ${fmt2(pay)} ${ {52:'weekly',26:'biweekly',24:'twice monthly',12:'monthly'}[per] } · ${fmt2(monthly)}/mo · ${new Date().toLocaleDateString()}`;
+
+    // housing warning
+    const hAct = sumActual('housing'), hPct = hAct / monthly * 100;
+    const over = has && hAct > 0 && hPct > HOUSING_LIMIT;
+    $('warn').classList.toggle('hide', !over);
+    if (over) $('warn').innerHTML = `<strong>Housing is ${hPct.toFixed(0)}% of net</strong> — ${fmt2(hAct - monthly * HOUSING_LIMIT / 100)}/mo over the 30% target. That gap comes out of play, short-term, or debt first.`;
+
+    $('buckets').innerHTML = CATS.map((c, i) => {
+      const target = monthly * P[i] / 100, actual = sumActual(c.key), diff = target - actual;
+      const rolled = S.debtFree && c.key === 'debt';
+      const diffCls = !has || actual === 0 ? '' : diff < 0 ? 'over' : 'under';
+      const diffTxt = !has || actual === 0 ? '—' : (diff < 0 ? '−' : '+') + fmt2(Math.abs(diff));
+      const rows = rolled ? `<div class="rolled">Rolled into long-term. Flip the toggle off if debt or a shortfall comes back.</div>` :
+        S.items[c.key].map((it, j) => `
+          <div class="item ${(parseFloat(it.actual) || 0) === 0 ? 'empty' : ''}">
+            <div class="iname">${it.custom ? `<input data-b="${c.key}" data-i="${j}" data-f="name" value="${esc(it.name)}" placeholder="Item name">` : esc(it.name)}</div>
+            <div class="money"><span>$</span><input type="number" inputmode="decimal" min="0" step="1" placeholder="0" data-b="${c.key}" data-i="${j}" data-f="actual" value="${it.actual}"></div>
+            ${it.custom ? `<button class="rm" type="button" title="Remove" data-rm="${c.key}" data-i="${j}">×</button>` : '<span></span>'}
+          </div>`).join('') +
+        `<div class="bfoot"><span class="sub">${S.items[c.key].length} items</span><span></span><span></span></div>
+         <div class="add"><button class="link" type="button" data-add="${c.key}">+ Add item</button></div>`;
+      return `
+        <section class="bucket ${S.open[c.key] ? 'open' : ''}">
+          <div class="bhead" data-toggle="${c.key}" role="button" tabindex="0" aria-expanded="${!!S.open[c.key]}">
+            <div class="name" style="--c:${c.color}"><span class="chev"></span>${c.name} <span class="pct">${P[i]}%</span></div>
+            <div class="col per">per paycheck<b>${m(target / perMonth)}</b></div>
+            <div class="col">target / mo<b>${m(target)}</b></div>
+            <div class="col">${rolled ? '' : 'actual / mo'}<b class="${diffCls}">${rolled ? '' : fmt2(actual)}</b></div>
+          </div>
+          <div class="body">${rows}</div>
+          <div class="print-only" style="text-align:right;font-size:9px;color:#444">${rolled ? '' : 'Remaining ' + diffTxt}</div>
+        </section>`;
+    }).join('');
+  }
+  const esc = s => String(s).replace(/[&<>"]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]));
+
+  // ---- events ----
+  $('pay').addEventListener('input', e => { S.pay = e.target.value; save(); render(); });
+  $('freq').addEventListener('change', e => { S.freq = e.target.value; save(); render(); });
+  $('debtFree').addEventListener('change', e => { S.debtFree = e.target.checked; save(); render(); });
+  $('buckets').addEventListener('input', e => {
+    const { b, i, f } = e.target.dataset; if (!b) return;
+    S.items[b][i][f] = e.target.value; save();
+    if (f === 'actual') updateTotals(); // avoid re-render (keeps focus)
+  });
+  $('buckets').addEventListener('click', e => {
+    const head = e.target.closest('[data-toggle]');
+    if (head) { const k = head.dataset.toggle; S.open[k] = !S.open[k]; save(); render(); return; }
+    const add = e.target.dataset.add, rm = e.target.dataset.rm;
+    if (add) { S.items[add].push({ name: '', actual: '', custom: true }); save(); render();
+      const last = $('buckets').querySelector(`input[data-b="${add}"][data-f="name"]:last-of-type`); last && last.focus(); }
+    if (rm) { S.items[rm].splice(+e.target.dataset.i, 1); save(); render(); }
+  });
+  function updateTotals() { // cheap partial refresh: just re-render but restore focus
+    const el = document.activeElement, sel = el && el.dataset.b ? `input[data-b="${el.dataset.b}"][data-i="${el.dataset.i}"][data-f="${el.dataset.f}"]` : null;
+    const pos = el && el.selectionStart;
+    render();
+    if (sel) { const n = $('buckets').querySelector(sel); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} } }
+  }
+
+  $('buckets').addEventListener('keydown', e => {
+    const head = e.target.closest('[data-toggle]');
+    if (head && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); head.click(); }
+  });
+  $('print').addEventListener('click', () => window.print());
+  $('reset').addEventListener('click', () => { if (confirm('Clear all entries?')) { S = defaultState(); save(); init(); } });
+  $('csv').addEventListener('click', () => {
+    const pay = parseFloat(S.pay) || 0, monthly = pay * +S.freq / 12, P = pcts();
+    const q = s => `"${String(s).replace(/"/g, '""')}"`;
+    const lines = [['Bucket', 'Item', 'Target % ', 'Target / month', 'Actual / month'].map(q).join(',')];
+    CATS.forEach((c, i) => {
+      const target = (monthly * P[i] / 100).toFixed(2);
+      lines.push([c.name, '(bucket target)', P[i], target, sumActual(c.key).toFixed(2)].map(q).join(','));
+      S.items[c.key].forEach(it => lines.push([c.name, it.name, '', '', (parseFloat(it.actual) || 0).toFixed(2)].map(q).join(',')));
+    });
+    lines.push(['Total', '', 100, monthly.toFixed(2), CATS.reduce((t, c) => t + sumActual(c.key), 0).toFixed(2)].map(q).join(','));
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' }));
+    a.download = `budget-${new Date().toISOString().slice(0, 10)}.csv`; a.click(); URL.revokeObjectURL(a.href);
+  });
+
+  function init() { $('pay').value = S.pay; $('freq').value = S.freq; $('debtFree').checked = S.debtFree; render(); }
+  load(); init();
+</script>
+</body>
+</html>
