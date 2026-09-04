@@ -127,6 +127,15 @@
 
   @media (max-width: 560px) {
     .pay { grid-template-columns: 1fr; } select { width: 100%; }
+    .actions { display: grid; grid-template-columns: 1fr 1fr; width: 100%; gap: 8px; }
+    .actions button { height: 44px; white-space: nowrap; }
+    input, select, .item .money input, .snaps-ctl input { font-size: 16px; } /* stops iOS focus zoom */
+    .item .money input { height: 40px; }
+    .item { grid-template-columns: 1fr 120px 24px; }
+    .bhead .name { font-size: 15px; }
+    .snaps th:first-child, .snaps td:first-child { position: sticky; left: 0; background: var(--paper); }
+    .snaps-ctl { width: 100%; } .snaps-ctl input { flex: 1; } .snaps-ctl button { height: 44px; }
+    .legend { font-size: 12px; }
     .summary { grid-template-columns: 1fr 1fr; }
     .bhead { grid-template-columns: 1fr 90px 90px; }
     .bhead .col.per { display: none; }
