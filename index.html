@@ -4,7 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Net pay budget</title>
-<meta name="description" content="Single-file budget calculator: enter take-home pay, get a six-bucket split, track actual vs target.">
+<meta name="description" content="Free single-file budget calculator. Enter take-home pay, get a six-bucket split, track actual vs target. No signup, nothing leaves your browser.">
+<meta property="og:title" content="Net pay budget">
+<meta property="og:description" content="Enter take-home pay, get a six-bucket split, track actual vs target. Nothing leaves your browser.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#1f6f4a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%231f6f4a'/%3E%3Crect x='12' y='34' width='9' height='18' rx='2' fill='%23fff'/%3E%3Crect x='27.5' y='22' width='9' height='30' rx='2' fill='%23fff'/%3E%3Crect x='43' y='12' width='9' height='40' rx='2' fill='%23fff'/%3E%3C/svg%3E">
 <style>
   :root {
     --paper: #f7f8f5; --ink: #1b2a24; --muted: #5f6f68; --rule: #cfd6d1; --rule-soft: #e6ebe8;
@@ -81,6 +86,11 @@
   .bfoot .sub { color: var(--muted); font-size: 13px; }
   .notes { margin: 32px 0 0; padding: 0 0 0 18px; color: var(--muted); font-size: 13px; }
   .notes li { margin-bottom: 4px; }
+  .learn { margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--rule); }
+  .learn h2 { font-size: 15px; font-weight: 600; margin: 0 0 8px; }
+  .learn ul { margin: 0; padding: 0 0 0 18px; font-size: 14px; color: var(--muted); }
+  .learn li { margin-bottom: 8px; }
+  .learn a { color: var(--green); }
   .hide { display: none !important; }
 
   @media (max-width: 560px) {
@@ -97,7 +107,7 @@
     body { background: #fff; font-size: 10px; line-height: 1.3; color: #000; }
     main { max-width: none; padding: 0; }
     h1 { font-size: 16px; margin: 0; }
-    p.lead, .pay, .options, .notes, .add, .rm, .item .iname input:placeholder-shown, .summary small.hint { display: none !important; }
+    p.lead, .pay, .options, .notes, .learn, .add, .rm, .item .iname input:placeholder-shown, .summary small.hint { display: none !important; }
     .pdesc { display: block !important; color: #444; font-size: 10px; margin: 0 0 8px; }
     .summary { gap: 8px; margin-bottom: 8px; }
     .summary div { padding-top: 4px; }
@@ -152,6 +162,8 @@
     <label class="toggle"><input type="checkbox" id="debtFree"> Debt-free and emergency fund full — roll 10% into long-term</label>
     <div class="actions">
       <button id="csv" type="button">Export CSV</button>
+      <button id="importBtn" type="button">Import CSV</button>
+      <input id="importFile" type="file" accept=".csv,text/csv" class="hide">
       <button id="print" type="button">Print / PDF</button>
       <button id="reset" type="button">Reset</button>
     </div>
@@ -173,6 +185,16 @@
       <li>Debt / emergency bucket is sequential: high-interest debt → 3–6 months of housing + living → then flip the toggle.</li>
       <li>If housing runs over 30%, the fix is usually the housing, not the other buckets.</li>
     </ul>
+    <section class="learn">
+      <h2>Learn more — free</h2>
+      <ul>
+        <li><a href="https://www.khanacademy.org/college-careers-more/financial-literacy" target="_blank" rel="noopener">Khan Academy: Financial Literacy</a> — self-paced units on budgeting, credit, debt, insurance, investing, taxes. Best starting point.</li>
+        <li><a href="https://www.consumerfinance.gov/consumer-tools/educator-tools/your-money-your-goals/" target="_blank" rel="noopener">CFPB: Your Money, Your Goals</a> — US government toolkit; fillable worksheets for budgeting, debt, and getting through the month.</li>
+        <li><a href="https://www.bogleheads.org/wiki/Getting_started" target="_blank" rel="noopener">Bogleheads wiki: Getting started</a> — volunteer-maintained; pay off debt, build an emergency fund, then low-cost index funds. Links to the free e-book <em>If You Can</em>.</li>
+        <li><a href="https://www.reddit.com/r/personalfinance/wiki/commontopics" target="_blank" rel="noopener">r/personalfinance: Prime Directive</a> — community flowchart for what to do with money, in order.</li>
+        <li><a href="https://oyc.yale.edu/economics/econ-252" target="_blank" rel="noopener">Open Yale: Financial Markets (Shiller)</a> — full university course, free lectures. For understanding how markets and risk actually work.</li>
+      </ul>
+    </section>
   </div>
 </main>
 
@@ -302,7 +324,10 @@
   $('csv').addEventListener('click', () => {
     const pay = parseFloat(S.pay) || 0, monthly = pay * +S.freq / 12, P = pcts();
     const q = s => `"${String(s).replace(/"/g, '""')}"`;
-    const lines = [['Bucket', 'Item', 'Target % ', 'Target / month', 'Actual / month'].map(q).join(',')];
+    const lines = [['Bucket', 'Item', 'Target %', 'Target / month', 'Actual / month'].map(q).join(',')];
+    lines.push(['Settings', 'Take-home pay', '', '', pay].map(q).join(','));
+    lines.push(['Settings', 'Paychecks per year', '', '', S.freq].map(q).join(','));
+    lines.push(['Settings', 'Debt-free toggle', '', '', S.debtFree ? 1 : 0].map(q).join(','));
     CATS.forEach((c, i) => {
       const target = (monthly * P[i] / 100).toFixed(2);
       lines.push([c.name, '(bucket target)', P[i], target, sumActual(c.key).toFixed(2)].map(q).join(','));
@@ -312,6 +337,40 @@
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' }));
     a.download = `budget-${new Date().toISOString().slice(0, 10)}.csv`; a.click(); URL.revokeObjectURL(a.href);
+  });
+
+  // CSV import: reads the export format back in, incl. settings and custom items
+  function parseCSV(text) {
+    const rows = [], re = /("([^"]|"")*"|[^,\r\n]*)(,|\r?\n|$)/g; let row = [], m;
+    while ((m = re.exec(text)) && m[0] !== '') {
+      let v = m[1]; if (v[0] === '"') v = v.slice(1, -1).replace(/""/g, '"');
+      row.push(v); if (m[3] !== ',') { rows.push(row); row = []; }
+    }
+    return rows.filter(r => r.length > 1);
+  }
+  function importCSV(text) {
+    const rows = parseCSV(text); if (!rows.length) return alert('No rows found.');
+    const byName = Object.fromEntries(CATS.map(c => [c.name, c.key]));
+    let n = 0;
+    rows.slice(1).forEach(([bucket, item, , , actual]) => {
+      if (bucket === 'Settings') {
+        if (item === 'Take-home pay') S.pay = actual;
+        if (item === 'Paychecks per year' && LABELS[actual]) S.freq = actual;
+        if (item === 'Debt-free toggle') S.debtFree = actual === '1';
+        return;
+      }
+      const key = byName[bucket]; if (!key || item === '(bucket target)' || bucket === 'Total') return;
+      let it = S.items[key].find(i => i.name === item);
+      if (!it) { it = { name: item, actual: '', custom: true }; S.items[key].push(it); }
+      it.actual = actual === '0.00' ? '' : actual; n++;
+    });
+    save(); init(); alert(`Imported ${n} items.`);
+  }
+  const LABELS = { 52: 1, 26: 1, 24: 1, 12: 1 };
+  $('importBtn').addEventListener('click', () => $('importFile').click());
+  $('importFile').addEventListener('change', e => {
+    const f = e.target.files[0]; if (!f) return;
+    const r = new FileReader(); r.onload = () => importCSV(r.result); r.readAsText(f); e.target.value = '';
   });
 
   function init() { $('pay').value = S.pay; $('freq').value = S.freq; $('debtFree').checked = S.debtFree; render(); }
