@@ -33,6 +33,7 @@
   #pay { width: 100%; padding-left: 34px; font-size: 28px; font-weight: 600; }
   input:focus, select:focus, button:focus-visible { outline: 2px solid var(--green); outline-offset: 1px; border-color: var(--green); }
   select { min-width: 150px; }
+  .print-hint { flex-basis: 100%; font-size: 12px; color: var(--muted); }
   .options { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; margin-bottom: 24px; }
   .toggle { display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 14px; }
   .toggle input { width: 18px; height: 18px; margin: 0; accent-color: var(--green); }
@@ -48,12 +49,18 @@
   .summary small { display: block; color: var(--muted); font-size: 12px; }
   .summary b { font-size: 20px; font-weight: 600; }
   .summary b.neg { color: var(--red); }
+  .summary small.hint { margin-top: 4px; line-height: 1.3; }
   .bar { display: flex; height: 12px; border-radius: 6px; overflow: hidden; background: var(--rule); margin-bottom: 8px; }
   .bar i { display: block; height: 100%; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--muted); margin-bottom: 4px; align-items: center; }
+  .legend span:not(.sub) { display: inline-flex; align-items: center; gap: 5px; }
+  .legend span:not(.sub)::before { content: ""; width: 10px; height: 10px; border-radius: 3px; }
+  .legend .l-ok::before { background: #e6f2eb; border: 1px solid var(--green); }
+  .legend .l-warn::before { background: #fbf1dc; border: 1px solid var(--warn-ink); }
+  .legend .l-bad::before { background: #f9e4e4; border: 1px solid var(--red); }
   .warn { background: var(--warn-bg); color: var(--warn-ink); border-radius: 6px; padding: 10px 14px; margin: 12px 0 0; font-size: 14px; }
 
   /* buckets */
-  .bucket { margin-top: 28px; }
   .bhead { display: grid; grid-template-columns: 1fr 110px 110px 110px; gap: 8px; align-items: baseline;
     padding-bottom: 6px; border-bottom: 1px solid var(--ink); }
   .bhead { cursor: pointer; user-select: none; }
@@ -62,6 +69,7 @@
   .chev { width: 7px; height: 7px; border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted);
     transform: rotate(-45deg) translateY(-1px); transition: transform .15s; flex: none; }
   .bucket.open .chev { transform: rotate(45deg) translateY(-3px); }
+  .bucket-toggle { padding: 8px 0; border-bottom: 1px solid var(--rule-soft); color: var(--muted); }
   .bucket .body { display: none; }
   .bucket.open .body { display: block; }
   @media (prefers-reduced-motion: reduce) { .chev { transition: none; } }
@@ -69,8 +77,13 @@
   .bhead .pct { color: var(--muted); font-size: 13px; font-weight: 400; }
   .bhead .col { text-align: right; font-size: 12px; color: var(--muted); }
   .bhead .col b { display: block; font-size: 15px; color: var(--ink); font-weight: 600; }
-  .bhead .col b.over { color: var(--red); }
-  .bhead .col b.under { color: var(--green); }
+  .bucket { padding: 4px 10px 6px; margin: 20px -10px 0; border-radius: 8px; }
+  .bucket.ok { background: #e6f2eb; }
+  .bucket.warn { background: #fbf1dc; }
+  .bucket.bad { background: #f9e4e4; }
+  .bucket.ok .bhead .col:last-child b { color: var(--green); }
+  .bucket.warn .bhead .col:last-child b { color: var(--warn-ink); }
+  .bucket.bad .bhead .col:last-child b { color: var(--red); }
   .rolled { color: var(--muted); font-size: 14px; padding: 10px 0; }
   .item { display: grid; grid-template-columns: 1fr 110px 24px; gap: 8px; align-items: center;
     padding: 4px 0; border-bottom: 1px solid var(--rule-soft); }
@@ -80,6 +93,8 @@
   .item .money span { font-size: 14px; left: 10px; }
   .item .money input { height: 32px; width: 100%; padding: 0 8px 0 22px; font-size: 14px; text-align: right; }
   .item .money input::placeholder { color: #b5bfba; }
+  .item.item-bad .iname { color: var(--red); font-weight: 600; }
+  .item.item-bad .money input { border-color: var(--red); color: var(--red); }
   .item .rm { border: none; background: none; color: var(--muted); padding: 0; font-size: 18px; line-height: 1; cursor: pointer; }
   .item .rm:hover { color: var(--red); }
   .bfoot { display: grid; grid-template-columns: 1fr 110px 24px; gap: 8px; padding: 6px 0; }
@@ -91,6 +106,23 @@
   .learn ul { margin: 0; padding: 0 0 0 18px; font-size: 14px; color: var(--muted); }
   .learn li { margin-bottom: 8px; }
   .learn a { color: var(--green); }
+  .snaps { margin-top: 36px; padding-top: 16px; border-top: 1px solid var(--rule); }
+  .snaps-head { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .snaps h2 { font-size: 15px; font-weight: 600; margin: 0; }
+  .snaps-ctl { display: flex; gap: 8px; }
+  .snaps-ctl input { height: 36px; width: 110px; font-size: 14px; }
+  .snaps table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .snaps th { text-align: right; font-weight: 500; color: var(--muted); padding: 4px 6px; border-bottom: 1px solid var(--ink); white-space: nowrap; }
+  .snaps th:first-child, .snaps td:first-child { text-align: left; padding-left: 0; }
+  .snaps td { text-align: right; padding: 6px; border-bottom: 1px solid var(--rule-soft); white-space: nowrap; }
+  .snaps td small { display: block; font-size: 11px; color: var(--muted); }
+  .snaps td small.up { color: var(--red); } .snaps td small.dn { color: var(--green); }
+  .snaps td.tot { font-weight: 600; }
+  .snaps .rm { border: none; background: none; color: var(--muted); cursor: pointer; font-size: 16px; padding: 0 4px; }
+  .snaps .rm:hover { color: var(--red); }
+  .snaps .none { color: var(--muted); font-size: 13px; }
+  .snaps-scroll { overflow-x: auto; }
+  .foot { margin-top: 32px; font-size: 12px; color: var(--muted); }
   .hide { display: none !important; }
 
   @media (max-width: 560px) {
@@ -107,7 +139,7 @@
     body { background: #fff; font-size: 10px; line-height: 1.3; color: #000; }
     main { max-width: none; padding: 0; }
     h1 { font-size: 16px; margin: 0; }
-    p.lead, .pay, .options, .notes, .learn, .add, .rm, .item .iname input:placeholder-shown, .summary small.hint { display: none !important; }
+    p.lead, .pay, .options, .notes, .learn, .bucket-toggle, .legend, .snaps, .add, .rm, .item .iname input:placeholder-shown, .summary small.hint { display: none !important; }
     .pdesc { display: block !important; color: #444; font-size: 10px; margin: 0 0 8px; }
     .summary { gap: 8px; margin-bottom: 8px; }
     .summary div { padding-top: 4px; }
@@ -119,6 +151,7 @@
     .bucket { break-inside: avoid; margin-top: 10px; }
     .bucket .body { display: block; }
     .chev { display: none; }
+    .bucket { padding: 2px 4px; margin: 10px -4px 0; border-radius: 4px; }
     .bhead { grid-template-columns: 1fr 64px 64px 64px; gap: 4px; padding-bottom: 2px; }
     .bhead .name { font-size: 11px; }
     .bhead .name::before { width: 7px; height: 7px; }
@@ -133,6 +166,7 @@
     .bfoot .sub { font-size: 9px; }
     .rolled { font-size: 9px; padding: 3px 0; }
     .print-only { display: block !important; }
+    .foot { font-size: 8px; margin-top: 8px; }
   }
   .pdesc, .print-only { display: none; }
 </style>
@@ -159,14 +193,15 @@
     </div>
   </div>
   <div class="options">
-    <label class="toggle"><input type="checkbox" id="debtFree"> Debt-free and emergency fund full — roll 10% into long-term</label>
     <div class="actions">
       <button id="csv" type="button">Export CSV</button>
       <button id="importBtn" type="button">Import CSV</button>
+      <button id="share" type="button" title="Copies a link that carries everything on this page">Copy share link</button>
       <input id="importFile" type="file" accept=".csv,text/csv" class="hide">
-      <button id="print" type="button">Print / PDF</button>
+      <button id="print" type="button" title="Turn on 'Background graphics' in the print dialog to keep the colors">Print / PDF</button>
       <button id="reset" type="button">Reset</button>
     </div>
+    <div class="print-hint">Printing: turn on “Background graphics” in the print dialog to keep the colors.</div>
   </div>
 
   <div id="out">
@@ -174,11 +209,19 @@
       <div><small>Net per month</small><b id="sNet"></b></div>
       <div><small id="sPerLabel">Per paycheck</small><b id="sTarget"></b></div>
       <div><small>Actual total</small><b id="sActual"></b></div>
-      <div><small id="sLeftLabel">Unassigned</small><b id="sLeft"></b></div>
+      <div><small id="sLeftLabel">Unassigned</small><b id="sLeft"></b><small class="hint" id="sHint"></small></div>
     </div>
     <div class="bar" id="bar"></div>
+    <div class="legend"><span class="l-ok">On track</span><span class="l-warn">Close</span><span class="l-bad">Off target</span><span class="sub">Spending buckets: over is off. Saving buckets: under is off.</span></div>
     <div id="warn" class="warn hide"></div>
     <div class="buckets" id="buckets"></div>
+    <section class="snaps">
+      <div class="snaps-head">
+        <h2>Monthly snapshots</h2>
+        <div class="snaps-ctl"><input id="snapLabel" type="text" placeholder="2026-09"><button id="snap" type="button">Save this month</button></div>
+      </div>
+      <div id="snapTable"></div>
+    </section>
     <ul class="notes">
       <li>Actuals are monthly. Target per paycheck = target ÷ paychecks per month.</li>
       <li>Fund a 401(k) match before anything else, even while in debt. Pre-tax contributions are already out of take-home; enter only what comes from net pay.</li>
@@ -195,6 +238,7 @@
         <li><a href="https://oyc.yale.edu/economics/econ-252" target="_blank" rel="noopener">Open Yale: Financial Markets (Shiller)</a> — full university course, free lectures. For understanding how markets and risk actually work.</li>
       </ul>
     </section>
+    <footer class="foot" id="foot"></footer>
   </div>
 </main>
 
@@ -220,10 +264,10 @@
   const fmt2 = n => n.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
 
   // ---- state ----
-  const defaultState = () => ({ pay: '', freq: '26', debtFree: false, open: {},
+  const defaultState = () => ({ pay: '', freq: '26', debtFree: false, open: {}, snapshots: [],
     items: Object.fromEntries(CATS.map(c => [c.key, c.items.map(n => ({ name: n, actual: '', custom: false }))])) });
   let S = defaultState();
-  function load() { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.items) S = s; S.open = S.open || {}; } catch (e) {} }
+  function load() { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.items) S = s; S.open = S.open || {}; S.snapshots = S.snapshots || []; } catch (e) {} }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 
   // effective percentages with debt-free toggle
@@ -234,6 +278,14 @@
       if (S.debtFree && c.key === 'long') p = c.pct + 10;
       return p;
     });
+  }
+  const SAVING = new Set(['debt', 'short', 'long']);
+  // '' | 'ok' | 'warn' | 'bad'  — spending buckets: over is bad; saving buckets: under is bad
+  function status(key, actual, target) {
+    if (actual === 0 || target === 0) return '';
+    const r = actual / target;
+    if (SAVING.has(key)) return r >= 1 ? 'ok' : r >= 0.5 ? 'warn' : 'bad';
+    return r <= 0.9 ? 'ok' : r <= 1 ? 'warn' : 'bad';
   }
   const sumActual = key => S.items[key].reduce((t, i) => t + (parseFloat(i.actual) || 0), 0);
 
@@ -251,8 +303,10 @@
     $('sTarget').textContent = m(pay); $('sPerLabel').textContent = {52:'Per week',26:'Per paycheck',24:'Per paycheck',12:'Per month'}[per];
     $('sActual').textContent = fmt2(totalActual);
     $('sLeftLabel').textContent = left < 0 ? 'Over budget' : 'Unassigned';
-    $('sLeft').textContent = has ? fmt2(Math.abs(left)) : '—';
+    $('sLeft').textContent = has ? fmt2(Math.abs(left)) : '—'; if (!has) $('sHint').textContent = '';
     $('sLeft').className = left < 0 ? 'neg' : '';
+    $('sHint').textContent = !has || totalActual === 0 ? '' : left < 0 ? 'Trim play and short-term first.' :
+      left > monthly * 0.02 ? (S.debtFree ? 'Send it to long-term.' : 'Send it to debt or emergency fund first.') : '';
     $('bar').innerHTML = CATS.map((c, i) => `<i style="width:${P[i]}%;background:${c.color}" title="${c.name} ${P[i]}%"></i>`).join('');
     $('pdesc').textContent = `Take-home ${fmt2(pay)} ${ {52:'weekly',26:'biweekly',24:'twice monthly',12:'monthly'}[per] } · ${fmt2(monthly)}/mo · ${new Date().toLocaleDateString()}`;
 
@@ -265,11 +319,11 @@
     $('buckets').innerHTML = CATS.map((c, i) => {
       const target = monthly * P[i] / 100, actual = sumActual(c.key), diff = target - actual;
       const rolled = S.debtFree && c.key === 'debt';
-      const diffCls = !has || actual === 0 ? '' : diff < 0 ? 'over' : 'under';
+      const st = has ? status(c.key, actual, target) : '';
       const diffTxt = !has || actual === 0 ? '—' : (diff < 0 ? '−' : '+') + fmt2(Math.abs(diff));
       const rows = rolled ? `<div class="rolled">Rolled into long-term. Flip the toggle off if debt or a shortfall comes back.</div>` :
         S.items[c.key].map((it, j) => `
-          <div class="item ${(parseFloat(it.actual) || 0) === 0 ? 'empty' : ''}">
+          <div class="item ${(parseFloat(it.actual) || 0) === 0 ? 'empty' : ''} ${has && !SAVING.has(c.key) && (parseFloat(it.actual) || 0) > target ? 'item-bad' : ''}" ${has && !SAVING.has(c.key) && (parseFloat(it.actual) || 0) > target ? `title="This item alone exceeds the ${fmt2(target)} bucket target"` : ''}>
             <div class="iname">${it.custom ? `<input data-b="${c.key}" data-i="${j}" data-f="name" value="${esc(it.name)}" placeholder="Item name">` : esc(it.name)}</div>
             <div class="money"><span>$</span><input type="number" inputmode="decimal" min="0" step="1" placeholder="0" data-b="${c.key}" data-i="${j}" data-f="actual" value="${it.actual}"></div>
             ${it.custom ? `<button class="rm" type="button" title="Remove" data-rm="${c.key}" data-i="${j}">×</button>` : '<span></span>'}
@@ -277,28 +331,51 @@
         `<div class="bfoot"><span class="sub">${S.items[c.key].length} items</span><span></span><span></span></div>
          <div class="add"><button class="link" type="button" data-add="${c.key}">+ Add item</button></div>`;
       return `
-        <section class="bucket ${S.open[c.key] ? 'open' : ''}">
+        <section class="bucket ${S.open[c.key] ? 'open' : ''} ${st}">
           <div class="bhead" data-toggle="${c.key}" role="button" tabindex="0" aria-expanded="${!!S.open[c.key]}">
             <div class="name" style="--c:${c.color}"><span class="chev"></span>${c.name} <span class="pct">${P[i]}%</span></div>
             <div class="col per">per paycheck<b>${m(target / perMonth)}</b></div>
             <div class="col">target / mo<b>${m(target)}</b></div>
-            <div class="col">${rolled ? '' : 'actual / mo'}<b class="${diffCls}">${rolled ? '' : fmt2(actual)}</b></div>
+            <div class="col">${rolled ? '' : 'actual / mo'}<b>${rolled ? '' : fmt2(actual)}</b></div>
           </div>
+          ${c.key === 'debt' ? `<label class="toggle bucket-toggle"><input type="checkbox" id="debtFree" ${S.debtFree ? 'checked' : ''}> Debt-free and emergency fund full — roll this 10% into long-term</label>` : ''}
           <div class="body">${rows}</div>
           <div class="print-only" style="text-align:right;font-size:9px;color:#444">${rolled ? '' : 'Remaining ' + diffTxt}</div>
         </section>`;
     }).join('');
   }
+  function renderSnaps() {
+    const snaps = S.snapshots;
+    $('snapLabel').placeholder = new Date().toISOString().slice(0, 7);
+    if (!snaps.length) { $('snapTable').innerHTML = '<div class="none">Nothing saved yet. Fill in actuals, then save a snapshot each month to see the trend.</div>'; return; }
+    const short = { housing: 'Housing', living: 'Living', play: 'Play', debt: 'Debt/EF', short: 'Short', long: 'Long' };
+    // red = moved the wrong way: up for spending buckets, down for saving buckets
+    const delta = (cur, prev, saving) => prev == null || cur === prev ? '' : `<small class="${(cur > prev) !== !!saving ? 'up' : 'dn'}">${cur > prev ? '+' : '−'}${fmt(Math.abs(cur - prev))}</small>`;
+    $('snapTable').innerHTML = `<div class="snaps-scroll"><table><thead><tr><th>Month</th>${CATS.map(c => `<th>${short[c.key]}</th>`).join('')}<th>Total</th><th>Net</th><th></th></tr></thead><tbody>` +
+      snaps.map((sn, i) => { const prev = snaps[i - 1]; return `<tr><td>${esc(sn.label)}</td>` +
+        CATS.map(c => `<td>${fmt(sn.a[c.key] || 0)}${delta(sn.a[c.key] || 0, prev && (prev.a[c.key] || 0), SAVING.has(c.key))}</td>`).join('') +
+        `<td class="tot">${fmt(sn.total)}${delta(sn.total, prev && prev.total)}</td><td>${fmt(sn.net)}</td>` +
+        `<td><button class="rm" type="button" data-snap="${i}" title="Delete">×</button></td></tr>`; }).join('') + '</tbody></table></div>';
+  }
+  function renderFoot() {
+    // content hash of the page source: changes on any edit, so you can tell which build is live
+    const src = document.documentElement.outerHTML; let h = 5381;
+    for (let i = 0; i < src.length; i++) h = ((h << 5) + h + src.charCodeAt(i)) | 0;
+    $('foot').textContent = `Net pay budget · build ${(h >>> 0).toString(16).slice(0, 6)} · ${VERSION} · MIT`;
+  }
+  const VERSION = 'v2026-09-04';
   const esc = s => String(s).replace(/[&<>"]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]));
 
   // ---- events ----
   $('pay').addEventListener('input', e => { S.pay = e.target.value; save(); render(); });
   $('freq').addEventListener('change', e => { S.freq = e.target.value; save(); render(); });
-  $('debtFree').addEventListener('change', e => { S.debtFree = e.target.checked; save(); render(); });
   $('buckets').addEventListener('input', e => {
     const { b, i, f } = e.target.dataset; if (!b) return;
     S.items[b][i][f] = e.target.value; save();
     if (f === 'actual') updateTotals(); // avoid re-render (keeps focus)
+  });
+  $('buckets').addEventListener('change', e => {
+    if (e.target.id === 'debtFree') { S.debtFree = e.target.checked; save(); render(); }
   });
   $('buckets').addEventListener('click', e => {
     const head = e.target.closest('[data-toggle]');
@@ -319,6 +396,56 @@
     const head = e.target.closest('[data-toggle]');
     if (head && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); head.click(); }
   });
+  $('snap').addEventListener('click', () => {
+    const pay = parseFloat(S.pay) || 0; if (!pay) return alert('Enter take-home pay first.');
+    const label = $('snapLabel').value.trim() || $('snapLabel').placeholder;
+    const a = Object.fromEntries(CATS.map(c => [c.key, +sumActual(c.key).toFixed(2)]));
+    const sn = { label, a, total: +Object.values(a).reduce((t, v) => t + v, 0).toFixed(2), net: +(pay * +S.freq / 12).toFixed(2) };
+    const i = S.snapshots.findIndex(x => x.label === label);
+    if (i >= 0) { if (!confirm(`Replace snapshot "${label}"?`)) return; S.snapshots[i] = sn; } else S.snapshots.push(sn);
+    S.snapshots.sort((x, y) => x.label.localeCompare(y.label)); S.snapshots = S.snapshots.slice(-24);
+    $('snapLabel').value = ''; save(); renderSnaps();
+  });
+  $('snapTable').addEventListener('click', e => {
+    const i = e.target.dataset.snap; if (i == null) return;
+    S.snapshots.splice(+i, 1); save(); renderSnaps();
+  });
+
+  // ---- share link: full state in #s=, readable params in ?takehome=&period= ----
+  const b64 = { enc: str => btoa(unescape(encodeURIComponent(str))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''),
+                dec: str => decodeURIComponent(escape(atob(str.replace(/-/g, '+').replace(/_/g, '/')))) };
+  const PERIOD = { weekly: '52', biweekly: '26', bimonthly: '24', semimonthly: '24', monthly: '12', 52: '52', 26: '26', 24: '24', 12: '12' };
+  const PERIOD_NAME = { 52: 'weekly', 26: 'biweekly', 24: 'bimonthly', 12: 'monthly' };
+  function shareURL() {
+    // compact: only items with a value, plus custom names
+    const items = Object.fromEntries(CATS.map(c => [c.key, S.items[c.key].filter(i => i.actual || i.custom).map(i => [i.name, i.actual])]));
+    const st = { p: S.pay, f: S.freq, d: S.debtFree ? 1 : 0, i: items };
+    const u = new URL(location.href); u.search = ''; u.hash = '';
+    if (S.pay) u.searchParams.set('takehome', S.pay); u.searchParams.set('period', PERIOD_NAME[S.freq]);
+    u.hash = 's=' + b64.enc(JSON.stringify(st));
+    return u.toString();
+  }
+  function loadURL() {
+    const q = new URLSearchParams(location.search), h = new URLSearchParams(location.hash.slice(1));
+    let touched = false;
+    if (h.get('s')) { try { const st = JSON.parse(b64.dec(h.get('s')));
+      S.pay = st.p ?? S.pay; S.freq = PERIOD[st.f] || S.freq; S.debtFree = !!st.d;
+      if (st.i) CATS.forEach(c => { (st.i[c.key] || []).forEach(([name, actual]) => {
+        let it = S.items[c.key].find(i => i.name === name);
+        if (!it) { it = { name, actual: '', custom: true }; S.items[c.key].push(it); } it.actual = actual; }); });
+      touched = true; } catch (e) { console.warn('bad share link', e); } }
+    const th = q.get('takehome') || q.get('pay'), pe = (q.get('period') || q.get('freq') || '').toLowerCase();
+    if (th && !isNaN(parseFloat(th))) { S.pay = String(parseFloat(th)); touched = true; }
+    if (PERIOD[pe]) { S.freq = PERIOD[pe]; touched = true; }
+    if (q.has('debtfree')) { S.debtFree = q.get('debtfree') !== '0'; touched = true; }
+    if (touched) { save(); history.replaceState(null, '', location.pathname); } // clean the URL after applying
+  }
+  $('share').addEventListener('click', async () => {
+    const url = shareURL();
+    try { await navigator.clipboard.writeText(url); const b = $('share'), t = b.textContent; b.textContent = 'Copied'; setTimeout(() => b.textContent = t, 1500); }
+    catch (e) { prompt('Copy this link:', url); }
+  });
+
   $('print').addEventListener('click', () => window.print());
   $('reset').addEventListener('click', () => { if (confirm('Clear all entries?')) { S = defaultState(); save(); init(); } });
   $('csv').addEventListener('click', () => {
@@ -373,8 +500,8 @@
     const r = new FileReader(); r.onload = () => importCSV(r.result); r.readAsText(f); e.target.value = '';
   });
 
-  function init() { $('pay').value = S.pay; $('freq').value = S.freq; $('debtFree').checked = S.debtFree; render(); }
-  load(); init();
+  function init() { $('pay').value = S.pay; $('freq').value = S.freq; render(); }
+  load(); loadURL(); init(); renderFoot();
 </script>
 </body>
 </html>
